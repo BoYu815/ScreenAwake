@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
+import android.content.res.Configuration;
 import android.hardware.display.DisplayManager;
 import android.media.Image;
 import android.os.Build;
@@ -34,9 +35,12 @@ import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleEventObserver;
 import androidx.lifecycle.LifecycleService;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ProcessLifecycleOwner;
 
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.mlkit.vision.common.InputImage;
@@ -70,6 +74,11 @@ public final class MonitoringService extends LifecycleService {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final AttentionGate attention = new AttentionGate();
     private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor();
+    private final LifecycleEventObserver activityVisibility = (source, event) -> {
+        if (event == Lifecycle.Event.ON_START || event == Lifecycle.Event.ON_STOP) {
+            updateAttentionStatus();
+        }
+    };
     private final Runnable check = new Runnable() {
         @Override
         public void run() {
@@ -154,6 +163,7 @@ public final class MonitoringService extends LifecycleService {
                     .build());
             ListenableFuture<ProcessCameraProvider> pendingProvider = ProcessCameraProvider.getInstance(this);
             pendingProvider.addListener(() -> initializeCamera(pendingProvider), mainExecutor);
+            ProcessLifecycleOwner.get().getLifecycle().addObserver(activityVisibility);
             check.run();
         } catch (RuntimeException exception) {
             failAndStop(R.string.camera_failed, exception);
@@ -243,7 +253,7 @@ public final class MonitoringService extends LifecycleService {
         receivedResult = false;
         detectorFailed = false;
         if (overlay != null) {
-            overlay.setHolding(false);
+            overlay.hide();
         }
         ImageAnalysis source = analysis;
         analysis = null;
@@ -258,11 +268,14 @@ public final class MonitoringService extends LifecycleService {
     }
 
     private void updateAttentionStatus() {
-        if (!screenUnlocked()) {
+        if (!running || !screenUnlocked()) {
             return;
         }
-        boolean holding = attention.shouldHold(SystemClock.elapsedRealtime());
-        boolean crossApp = overlay != null && overlay.setHolding(holding);
+        long now = SystemClock.elapsedRealtime();
+        boolean holding = attention.shouldHold(now);
+        boolean appVisible = ProcessLifecycleOwner.get().getLifecycle().getCurrentState()
+                .isAtLeast(Lifecycle.State.STARTED);
+        boolean crossApp = overlay != null && overlay.render(!appVisible, attention.isLooking(now), holding);
         if (cameraUnavailable) {
             updateStatus(new Status(true, false, R.string.camera_unavailable,
                     R.string.camera_unavailable_detail), R.string.notification_waiting);
@@ -317,9 +330,18 @@ public final class MonitoringService extends LifecycleService {
     }
 
     @Override
+    public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        if (overlay != null) {
+            overlay.onConfigurationChanged();
+        }
+    }
+
+    @Override
     public void onDestroy() {
         running = false;
         handler.removeCallbacks(check);
+        ProcessLifecycleOwner.get().getLifecycle().removeObserver(activityVisibility);
         if (receiverRegistered) {
             unregisterReceiver(screenEvents);
         }

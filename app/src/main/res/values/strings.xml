@@ -4,8 +4,8 @@
     <string name="subtitle">看向屏幕时保持常亮，移开视线后恢复系统熄屏。</string>
     <string name="offline">画面在设备上处理。应用不联网，也不保存画面。</string>
     <string name="overlay_title">跨应用常亮</string>
-    <string name="overlay_enabled">已授权。常亮时，屏幕角落会显示一个小圆点。</string>
-    <string name="overlay_disabled">授权悬浮窗后，切到其他应用也能保持常亮。</string>
+    <string name="overlay_enabled">已授权。后台检测时，眼睛会随注视状态睁开或闭上。按住眼睛可拖动。</string>
+    <string name="overlay_disabled">授权后，切到其他应用时也能保持常亮，并显示眼睛悬浮窗。</string>
     <string name="overlay_unavailable">无法打开悬浮窗设置。可从系统设置中授权。</string>
     <string name="enable_overlay">开启悬浮窗权限</string>
     <string name="manage_overlay">管理悬浮窗权限</string>
