@@ -3,6 +3,7 @@
     <string name="app_name">注视常亮</string>
     <string name="subtitle">看向屏幕时保持常亮，移开视线后恢复系统熄屏。</string>
     <string name="offline">画面在设备上处理。应用不联网，也不保存画面。</string>
+    <string name="app_version">版本 %1$s</string>
     <string name="overlay_title">跨应用常亮</string>
     <string name="overlay_enabled">已授权。后台检测时，眼睛会随注视状态睁开或闭上。按住眼睛可拖动。</string>
     <string name="overlay_disabled">授权后，切到其他应用时也能保持常亮，并显示眼睛悬浮窗。</string>

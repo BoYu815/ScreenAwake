@@ -120,6 +120,9 @@ public final class MainActivity extends Activity {
         add(overlayCard, overlayButton, 14);
         add(content, overlayCard, 18);
         add(content, text(R.string.offline, 14, MUTED, false), 18);
+        TextView version = text(R.string.app_version, 13, MUTED, false);
+        version.setText(getString(R.string.app_version, BuildConfig.VERSION_NAME));
+        add(content, version, 12);
         return scroll;
     }
 
